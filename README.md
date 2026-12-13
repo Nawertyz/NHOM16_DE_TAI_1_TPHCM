@@ -6,6 +6,14 @@ Bài tập lớn Học máy cơ bản · Đề tài 1 · Nhóm 16 · Trường �
 
 [ Notebook Phần D ](notebooks/Phan_D.ipynb) · [ Datasheet ](docs/DATASHEET_TPHCM.md) · [ Model Card ](docs/MODEL_CARD_PM25.md) · [ Tái lập ](docs/HUONG_DAN_TAI_LAP.md)
 
+
+## Web dự báo PM2.5
+
+- [Mở web dự báo](https://pm25-nhom16-hcm.onrender.com)
+- [Kiểm tra dịch vụ](https://pm25-nhom16-hcm.onrender.com/health)
+
+Bản web thử nghiệm chạy trên Render Free, được triển khai từ repository web riêng. Web sử dụng bản chụp dữ liệu nghiên cứu đã lưu, không phải dữ liệu trực tuyến theo thời gian thực. Cần đăng nhập tài khoản demo do nhóm cung cấp; giữ giới hạn truy cập vì quyền phân phối một số nguồn dữ liệu chưa được xác minh. Không coi kết quả là cảnh báo chất lượng không khí chính thức. Notebook trong repository này vẫn là nguồn nghiên cứu chính.
+
 ## 1. Tổng quan
 
 Nghiên cứu kết nối lý thuyết hồi quy tuyến tính, chính quy hóa và độ chệch – phương sai với bài toán dự báo chuỗi thời gian. Mục tiêu chính là ước lượng PM2.5 trung bình ngày `t+1` từ thông tin quá khứ đến ngày `t`, kiểm soát rò rỉ dữ liệu tương lai và đánh giá ngoài mẫu theo thứ tự thời gian. Địa bàn TP.HCM thay cho Hà Nội theo phạm vi nhóm đã thống nhất với giảng viên.
