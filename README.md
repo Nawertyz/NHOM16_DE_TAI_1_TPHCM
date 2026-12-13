@@ -12,7 +12,7 @@ Bài tập lớn Học máy cơ bản · Đề tài 1 · Nhóm 16 · Trường �
 - [Mở web dự báo](https://pm25-nhom16-hcm.onrender.com)
 - [Kiểm tra dịch vụ](https://pm25-nhom16-hcm.onrender.com/health)
 
-Bản web thử nghiệm chạy trên Render Free, được triển khai từ repository web riêng. Web sử dụng bản chụp dữ liệu nghiên cứu đã lưu, không phải dữ liệu trực tuyến theo thời gian thực. Cần đăng nhập tài khoản demo do nhóm cung cấp; giữ giới hạn truy cập vì quyền phân phối một số nguồn dữ liệu chưa được xác minh. Không coi kết quả là cảnh báo chất lượng không khí chính thức. Notebook trong repository này vẫn là nguồn nghiên cứu chính.
+Bản web thử nghiệm chạy trên Render Free, được triển khai từ repository web riêng. Web sử dụng bản chụp dữ liệu nghiên cứu đã lưu, không phải dữ liệu trực tuyến theo thời gian thực. Có thể truy cập trực tiếp mà không cần đăng nhập. Quyền phân phối một số nguồn dữ liệu vẫn cần được xác minh. Không coi kết quả là cảnh báo chất lượng không khí chính thức. Notebook trong repository này vẫn là nguồn nghiên cứu chính.
 
 ## 1. Tổng quan
 
