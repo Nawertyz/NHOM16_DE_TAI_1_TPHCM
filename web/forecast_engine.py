@@ -104,3 +104,19 @@ def forecast(day, threshold=12, gap=4, refresh=False, api_key=None, data=None, i
                 item = ns['up_weather_display'](station, day + pd.Timedelta(days=offset))
                 weather.append(dict(item, Vai_tro=label))
         return result, weather, status
+
+def refresh_data(data, api_key):
+    """Return a refreshed snapshot; the web caches it for an hour."""
+    if not api_key:
+        raise ValueError('Chưa cấu hình OPENAQ_API_KEY trên máy chủ.')
+    with TemporaryDirectory(prefix='pm25-refresh-') as work:
+        ns = namespace(data, work)
+        ns['aq_client'] = ns['OpenAQClient'](api_key=api_key, cache_dir=str(Path(work)/'aq'))
+        ns['meteo_client'] = ns['OpenMeteoClient'](cache_dir=str(Path(work)/'meteo'))
+        status = ns['up_refresh']()
+        # Only return status fields needed for display; never expose request details.
+        status = {'results': [
+            {'kind': x.get('kind'), 'records': x.get('records', 0),
+             'error': bool(x.get('error')), 'incomplete': bool(x.get('provenance', {}).get('incomplete_chunks') or x.get('provenance', {}).get('failed_chunks'))}
+            for x in status.get('results', [])]}
+        return (ns['up_raw'], ns['up_weather'], *data[2:]), status
