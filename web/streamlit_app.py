@@ -4,7 +4,7 @@ os.environ.setdefault('OMP_NUM_THREADS', '1')
 from datetime import date
 import pandas as pd
 import streamlit as st
-from forecast_engine import MODELS, forecast, prepare_data
+from forecast_engine import MODELS, forecast, prepare_data, refresh_data
 
 st.set_page_config(page_title='Dự báo PM2.5 tại TP.HCM', layout='wide')
 st.title('Dự báo PM2.5 tại TP. Hồ Chí Minh')
@@ -13,6 +13,10 @@ st.caption('Dự báo ngày t+1 theo notebook Phần D, mục D4.8. AQI thành p
 @st.cache_resource
 def snapshot():
     return prepare_data()
+
+@st.cache_data(ttl=3600, max_entries=1, show_spinner=False)
+def updated_snapshot(_key):
+    return refresh_data(snapshot(), _key)
 
 key = os.environ.get('OPENAQ_API_KEY', '')
 try:
@@ -40,7 +44,8 @@ if run:
     st.session_state.pop('prediction', None)
     with st.spinner('Đang lọc dữ liệu, chọn lambda và huấn luyện sáu mô hình theo D4.8...'):
         try:
-            result, weather, status = forecast(day, threshold, gap, refresh, key, snapshot())
+            data, status = updated_snapshot(key) if refresh else (snapshot(), None)
+            result, weather, _ = forecast(day, threshold, gap, data=data)
             st.session_state.prediction = (result, weather, status, day, threshold, gap)
         except (ValueError, RuntimeError) as e:
             st.error(str(e))
@@ -58,7 +63,7 @@ if 'prediction' in st.session_state:
         st.warning('Thông số đang chọn đã thay đổi. Kết quả dưới đây thuộc lần dự báo trước; bấm Dự báo để tính lại.')
     if status:
         for entry in status.get('results', []):
-            st.write(f"{entry.get('kind')}: " + ('cập nhật không thành công; sử dụng dữ liệu lưu sẵn nếu đủ điều kiện.' if entry.get('error') else f"đã nhận {entry.get('records',0)} bản ghi."))
+            st.write(f"{entry.get('kind')}: " + ('cập nhật không thành công; sử dụng dữ liệu lưu sẵn nếu đủ điều kiện.' if entry.get('error') else f"đã nhận {entry.get('records',0)} bản ghi." + (' Còn đoạn thiếu.' if entry.get('incomplete') else '')))
     if target.date() <= date.today():
         st.caption('Kết quả hồi cứu: ngày đích đã bắt đầu hoặc đã qua. Không phải dự báo được phát hành trước ngày đích.')
     model = st.selectbox('Mô hình hiển thị', MODELS, index=2)
@@ -69,6 +74,8 @@ if 'prediction' in st.session_state:
     c2.metric('VN_AQI (PM2.5)', int(r.aqi))
     c3.metric('Mức độ',r.level)
     st.write(f'Ngày đo hợp lệ gần nhất: {path.date.iloc[0]:%d/%m/%Y}; thiếu {int(r.gap)} ngày; dự báo {int(r.step)} bước.')
+    advice = {'Tốt':'Sinh hoạt bình thường.','Trung bình':'Nhóm nhạy cảm theo dõi triệu chứng, giảm gắng sức nếu khó chịu.','Kém':'Nhóm nhạy cảm giảm hoạt động ngoài trời kéo dài.','Xấu':'Mọi người giảm gắng sức ngoài trời; nhóm nhạy cảm hạn chế ra ngoài.','Rất xấu':'Hạn chế hoạt động ngoài trời; ưu tiên không khí trong nhà sạch.','Nguy hại':'Tránh hoạt động ngoài trời; tìm hỗ trợ y tế nếu khó thở nghiêm trọng hoặc đau ngực.'}
+    st.write(advice.get(r.level, 'Chưa có khuyến nghị.'))
     st.subheader('Quá trình dự báo từng ngày')
     st.dataframe(path[['date','step','source','pm25','aqi','level','actual','actual_hours','abs_error']], hide_index=True, use_container_width=True)
     st.line_chart(path.set_index('date')[['pm25','actual']])
@@ -86,6 +93,6 @@ if 'prediction' in st.session_state:
     st.subheader('Thông tin khí tượng')
     for item in weather:
         with st.expander(f"{item['Vai_tro']} · {item['Ngày']}", expanded=item['Vai_tro']=='Ngày t+1'):
-            st.json(item, expanded=True)
+            st.dataframe(pd.DataFrame([(k, str(v)) for k,v in item.items() if k not in ('Vai_tro','Ngày')], columns=['Thông số','Giá trị']), hide_index=True, use_container_width=True)
     st.caption('Khí tượng hiển thị chỉ để tham khảo; đặc trưng ERA5 dùng trong mô hình trễ 7 ngày. FIRMS thiếu thời điểm công bố được thay bằng trung vị tập huấn luyện khi suy luận.')
     st.download_button('Tải kết quả dự báo CSV', result.to_csv(index=False).encode('utf-8-sig'), file_name=f'pm25_{target:%Y-%m-%d}.csv', mime='text/csv')
