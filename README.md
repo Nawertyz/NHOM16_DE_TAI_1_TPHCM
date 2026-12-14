@@ -9,11 +9,28 @@ Bài tập lớn Học máy cơ bản · Đề tài 1 · Nhóm 16 · Trường �
 
 ## Web dự báo PM2.5
 
-- [Mở web dự báo (Streamlit)](https://pm25-hcm.streamlit.app)
-- [Website dự phòng (Render)](https://pm25-nhom16-hcm.onrender.com)
-- [Kiểm tra dịch vụ](https://pm25-nhom16-hcm.onrender.com/health)
+**[Truy cập website dự báo PM2.5 tại TP. Hồ Chí Minh](https://pm25-hcm.streamlit.app)**
 
-Bản web chính trên Streamlit sử dụng quy trình D4.8; người dùng chỉ chọn ngày cần dự báo. Bản web dự phòng chạy trên Render Free, được triển khai từ repository web riêng. Web sử dụng bản chụp dữ liệu nghiên cứu đã lưu, không phải dữ liệu trực tuyến theo thời gian thực. Có thể truy cập trực tiếp mà không cần đăng nhập. Quyền phân phối một số nguồn dữ liệu vẫn cần được xác minh. Không coi kết quả là cảnh báo chất lượng không khí chính thức. Notebook trong repository này vẫn là nguồn nghiên cứu chính.
+Website chính được triển khai trên Streamlit Community Cloud, sử dụng quy trình dự báo D4.8 của notebook Phần D. Người dùng chỉ cần chọn **ngày cần dự báo**; không cần nhập thông số mô hình hay API key.
+
+### Chức năng
+
+- Tự cập nhật dữ liệu PM2.5 từ OpenAQ và khí tượng từ Open-Meteo khi máy chủ có cấu hình API hợp lệ.
+- Tự tính toán dự báo, hiển thị nồng độ PM2.5, VN_AQI và màu cảnh báo theo sáu mức chất lượng không khí.
+- Hiển thị diễn biến dự báo, thông tin khí tượng, lời khuyên và đối chiếu với thực đo nếu có.
+- Tải kết quả CSV; giao diện tiếng Việt, hỗ trợ điện thoại và máy tính.
+- Tái sử dụng kết quả theo ngày và bộ dữ liệu được lưu tạm một giờ; chuẩn bị trước kết quả hôm nay và ngày mai khi có kết nối API.
+
+### Nguyên lý và giới hạn
+
+Web nhận ngày đích `t+1`, tự xác định ngày đầu vào `t`, sử dụng 37 đặc trưng và các hàm dự báo gốc D4.8. Cấu hình mặc định: Lasso, ngưỡng 12 giờ thực đo hợp lệ/ngày, tối đa 4 ngày thiếu; sáu mô hình vẫn được tính ở phía máy chủ. Nếu nguồn dữ liệu chưa đủ hoặc API lỗi, hệ thống thông báo thay vì tạo dữ liệu giả. Dữ liệu quan trắc có thể được công bố trễ; kết quả cho ngày quá khứ là dự báo hồi cứu. AQI chỉ đại diện thành phần PM2.5 tại trạm, không phải cảnh báo chính thức.
+
+### Mã nguồn và kiểm thử
+
+- [Mã nguồn web và hướng dẫn triển khai](https://github.com/Nawertyz1405/NHOM16_DE_TAI_1_TPHCM/tree/streamlit-web/web)
+- [GitHub Actions – kiểm thử bản tối ưu](https://github.com/Nawertyz1405/NHOM16_DE_TAI_1_TPHCM/actions/runs/49208640503): 11/11 ca PASS trên Python 3.11 và 11/11 ca PASS trên Python 3.14. Kiểm thử tự động không thay thế xác minh API thật trên máy chủ.
+
+[Website dự phòng Render](https://pm25-nhom16-hcm.onrender.com) sử dụng bản chụp dữ liệu nghiên cứu đã lưu, không có đầy đủ chức năng cập nhật trực tuyến như bản Streamlit. Notebook vẫn là nguồn nghiên cứu chính. Quyền phân phối một số nguồn dữ liệu còn cần xác minh.
 
 ## 1. Tổng quan
 
