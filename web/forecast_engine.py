@@ -3,7 +3,12 @@ import ast
 import json
 from pathlib import Path
 from tempfile import TemporaryDirectory
-from functools import lru_cache
+from functools import lru_cache, wraps
+from collections import OrderedDict
+from hashlib import sha256
+from threading import RLock
+
+import numpy as np
 
 import pandas as pd
 
@@ -65,6 +70,48 @@ def prepare_data():
     return raw, weather, fire, stations, features
 
 
+def _input_key(value):
+    # Hash every row, including order and index. A refreshed hour may correct
+    # earlier observations even when the latest timestamp is unchanged.
+    if isinstance(value, pd.DataFrame):
+        hashes = pd.util.hash_pandas_object(value, index=True)
+        return (tuple(value.columns), tuple(value.dtypes), sha256(hashes.values).digest())
+    if isinstance(value, np.ndarray):
+        return (value.shape, value.strides, value.dtype.str, sha256(value.tobytes()).digest())
+    if isinstance(value, list):
+        return tuple(value)
+    return value
+
+
+class _Memo:
+    """Bounded per-process reuse for pure notebook operations only."""
+    def __init__(self, limit):
+        self.limit = limit
+        self.entries = OrderedDict()
+        self.lock = RLock()
+
+    def wrap(self, fn):
+        @wraps(fn)
+        def call(*args, **kwargs):
+            key = (tuple(map(_input_key, args)),
+                   tuple((k, _input_key(v)) for k, v in sorted(kwargs.items())))
+            with self.lock:
+                if key not in self.entries:
+                    self.entries[key] = fn(*args, **kwargs)
+                    if len(self.entries) > self.limit:
+                        self.entries.popitem(last=False)
+                self.entries.move_to_end(key)
+                result = self.entries[key]
+            # Fitted arrays are read-only inputs to later calculations.
+            return result.copy() if isinstance(result, pd.DataFrame) else result
+        return call
+
+
+_daily = _Memo(16)
+_svd = _Memo(16)
+_paths = _Memo(512)
+
+
 def namespace(data, work):
     import threading
     raw, weather, fire, stations, features = data
@@ -87,6 +134,12 @@ def namespace(data, work):
             return old.copy()
         return pd.concat(frames, ignore_index=True).drop_duplicates(keys, keep='last').sort_values('datetime_utc').reset_index(drop=True)
     ns['up_merge'] = merge_hourly
+    # Each namespace owns its classes. Keep the original solver, grids,
+    # stopping criteria, and chronological validation folds.
+    ns['up_daily'] = _daily.wrap(ns['up_daily'])
+    ns['svd_mot_phia_jacobi'] = _svd.wrap(ns['svd_mot_phia_jacobi'])
+    cd = ns['ElasticNetCD']
+    cd.compute_path = staticmethod(_paths.wrap(cd.compute_path))
     return ns
 
 
@@ -141,3 +194,48 @@ def refresh_data(data, api_key):
              'error': bool(x.get('error')), 'incomplete': bool((x.get('provenance') or {}).get('incomplete_chunks') or (x.get('provenance') or {}).get('failed_chunks'))}
             for x in status.get('results', [])]}
         return (ns['up_raw'], ns['up_weather'], *data[2:]), status
+
+
+class ForecastBatch:
+    """One immutable data vintage shared by sessions, with bounded date results."""
+    def __init__(self, base, key, today, threshold, gap):
+        from concurrent.futures import Future
+        from threading import Thread
+        from uuid import uuid4
+        self.version = uuid4().hex
+        self.source = Future()
+        self._locks = [RLock() for _ in range(8)]
+
+        @lru_cache(maxsize=64)
+        def calculate(target):
+            data, _ = self.source.result()
+            return forecast(pd.Timestamp(target) - pd.Timedelta(days=1),
+                            threshold, gap, data=data)
+
+        self._calculate = calculate
+
+        def warm():
+            try:
+                self.source.set_result(refresh_data(base, key))
+            except Exception as exc:
+                # Never retain a request, its headers, or a traceback in the cache.
+                self.source.set_result((base, {'results': [
+                    {'kind': 'PM2.5', 'error': True, 'reason': type(exc).__name__}]}))
+                return
+            for offset in (0, 1):
+                try:
+                    self.predict(today + pd.Timedelta(days=offset))
+                except Exception:
+                    # Failed calculations are not cached. A foreground request
+                    # retries and reports the usual message to the visitor.
+                    continue
+
+        if key:
+            Thread(target=warm, daemon=True, name='pm25-warm').start()
+        else:
+            self.source.set_result((base, None))
+
+    def predict(self, target):
+        # Serialize duplicate requests, including a visitor joining a warm-up.
+        with self._locks[target.toordinal() % len(self._locks)]:
+            return self._calculate(target)

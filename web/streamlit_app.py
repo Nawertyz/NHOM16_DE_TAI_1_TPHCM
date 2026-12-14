@@ -9,7 +9,7 @@ import math
 
 import pandas as pd
 import streamlit as st
-from forecast_engine import forecast, prepare_data, refresh_data
+from forecast_engine import ForecastBatch, prepare_data
 
 THRESHOLD, GAP, DISPLAY_MODEL = 12, 4, 'Lasso'
 PALETTE = {
@@ -103,9 +103,9 @@ def snapshot():
     return prepare_data()
 
 
-@st.cache_data(ttl=3600, max_entries=1, show_spinner=False)
-def updated_snapshot(_key):
-    return refresh_data(snapshot(), _key)
+@st.cache_resource(ttl=3600, max_entries=1, show_spinner=False)
+def forecast_batch(today, online, threshold, gap, _key):
+    return ForecastBatch(snapshot(), _key if online else None, today, threshold, gap)
 
 
 def configured_key():
@@ -128,6 +128,7 @@ with st.container(border=True):
     if not key:
         st.caption(f'Nguồn dữ liệu lưu sẵn đến {latest:%d/%m/%Y %H:%M} (giờ Việt Nam).')
 
+batch = forecast_batch(today, bool(key), THRESHOLD, GAP, key)
 if target is None:
     st.session_state.pop('prediction', None)
     st.session_state.pop('attempted_target', None)
@@ -141,7 +142,8 @@ else:
     has_result = previous is not None and previous[3] == target
     has_error = (st.session_state.get('attempted_target') == target
                  and bool(st.session_state.get('forecast_error')))
-    if not has_result and not has_error:
+    if st.session_state.get('batch_id') != batch.version or (not has_result and not has_error):
+        st.session_state.batch_id = batch.version
         st.session_state.pop('prediction', None)
         st.session_state.pop('forecast_error', None)
         st.session_state.pop('source_summary', None)
@@ -149,18 +151,11 @@ else:
         with st.spinner('Đang cập nhật dữ liệu và tính toán dự báo…'):
             try:
                 stage = 'refresh'
-                data, status = snapshot(), None
-                if key:
-                    try:
-                        data, status = updated_snapshot(key)
-                    except Exception as exc:
-                        logging.getLogger(__name__).warning('Live refresh failed: %s', type(exc).__name__)
-                        status = {'results': [{'kind':'PM2.5','error':True,'module': getattr(exc, 'name', None) if isinstance(exc, ModuleNotFoundError) else None}]}
+                data, status = batch.source.result()
                 live_latest = pd.to_datetime(data[0].datetime_utc, utc=True).max().tz_convert('Asia/Ho_Chi_Minh')
                 st.session_state.source_summary = (live_latest, status)
                 stage = 'forecast'
-                result, weather, _ = forecast(pd.Timestamp(target) - pd.Timedelta(days=1),
-                                               THRESHOLD, GAP, data=data)
+                result, weather, _ = batch.predict(target)
                 path = result[result.model.eq(DISPLAY_MODEL)].sort_values('step')
                 if path.empty or path.date.iloc[-1] != pd.Timestamp(target):
                     raise RuntimeError('Ngày kết quả không khớp.')
@@ -192,6 +187,8 @@ else:
                 else:
                     st.caption(f"{name}: nhận {item.get('records',0)} bản ghi.")
         if st.button('Thử lại', type='primary'):
+            if any(x.get('error') or x.get('incomplete') for x in (st.session_state.get('source_summary', (None, None))[1] or {}).get('results', [])):
+                forecast_batch.clear()
             st.session_state.pop('attempted_target', None)
             st.rerun()
 
