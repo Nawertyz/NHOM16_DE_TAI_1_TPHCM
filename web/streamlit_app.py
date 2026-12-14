@@ -149,7 +149,7 @@ else:
                         data, status = updated_snapshot(key)
                     except Exception as exc:
                         logging.getLogger(__name__).warning('Live refresh failed: %s', type(exc).__name__)
-                        status = {'results': [{'kind':'PM2.5','error':True}]}
+                        status = {'results': [{'kind':'PM2.5','error':True,'module': getattr(exc, 'name', None) if isinstance(exc, ModuleNotFoundError) else None}]}
                 live_latest = pd.to_datetime(data[0].datetime_utc, utc=True).max().tz_convert('Asia/Ho_Chi_Minh')
                 st.session_state.source_summary = (live_latest, status)
                 stage = 'forecast'
@@ -167,7 +167,10 @@ else:
                 if message.startswith(('Thiếu ', 'Không có dữ liệu thực đo', 'Không có ngày hợp lệ')):
                     st.session_state.forecast_error = 'Dữ liệu thực đo chưa đủ cho ngày đã chọn theo điều kiện của notebook. Hãy chọn ngày gần bản ghi mới nhất hoặc thử lại sau.'
                 else:
-                    st.session_state.forecast_error = f'Không thể hoàn tất dự báo cho ngày này (mã: {stage}-{type(exc).__name__}). Vui lòng thử lại sau.'
+                    module = getattr(exc, 'name', '') if isinstance(exc, ModuleNotFoundError) else ''
+                    module = module if module and all(part.isidentifier() for part in module.split('.')) else ''
+                    code = f'{stage}-{type(exc).__name__}' + (f': {module}' if module else '')
+                    st.session_state.forecast_error = f'Không thể hoàn tất dự báo cho ngày này (mã: {code}). Vui lòng thử lại sau.'
     if st.session_state.get('forecast_error'):
         st.warning(st.session_state.forecast_error)
         if 'source_summary' in st.session_state:
@@ -177,6 +180,9 @@ else:
                 name = 'OpenAQ' if item.get('kind') == 'PM2.5' else 'Khí tượng'
                 if item.get('error') or item.get('incomplete'):
                     st.caption(f'{name}: cập nhật chưa thành công hoặc chưa đầy đủ.')
+                    module = item.get('module')
+                    if module and all(part.isidentifier() for part in module.split('.')):
+                        st.caption(f'Thư viện máy chủ chưa có: {module}.')
                 else:
                     st.caption(f"{name}: nhận {item.get('records',0)} bản ghi.")
         if st.button('Thử lại', type='primary'):
