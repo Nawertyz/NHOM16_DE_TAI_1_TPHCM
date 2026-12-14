@@ -29,8 +29,14 @@ def definitions():
         for node in ast.parse(source).body:
             if stop and node.lineno >= stop:
                 continue
-            if isinstance(node, (ast.Import, ast.ImportFrom)):
-                selected.append(node)
+            if isinstance(node, ast.ImportFrom):
+                # Notebook display helpers are never called by the web forecast.
+                if (node.module or '').split('.')[0] not in {'IPython', 'matplotlib'}:
+                    selected.append(node)
+            elif isinstance(node, ast.Import):
+                node.names = [name for name in node.names if name.name.split('.')[0] not in {'IPython', 'matplotlib'}]
+                if node.names:
+                    selected.append(node)
             elif isinstance(node, (ast.FunctionDef, ast.ClassDef)) and (names is None or node.name in names):
                 selected.append(node)
             elif names is None and isinstance(node, (ast.Assign, ast.AnnAssign)):
