@@ -1,6 +1,6 @@
 # Web dự báo PM2.5
 
-Web sử dụng các hàm gốc trong notebook Phần D, mục D4.8, dữ liệu theo giờ và bảng FIRMS đã lưu. Không dùng kết quả dự báo hard-code. Chọn ngày t, ngưỡng giờ và số ngày thiếu; xem sáu mô hình, AQI, chuỗi dự báo, thực đo và khí tượng.
+Web sử dụng các hàm gốc trong notebook Phần D, mục D4.8, dữ liệu theo giờ và bảng FIRMS đã lưu. Không dùng kết quả dự báo hard-code. Chọn ngày cần dự báo (t+1); hệ thống tự dùng ngày t, ngưỡng 12/24 giờ, khoảng thiếu tối đa 4 ngày và hiển thị kết quả Lasso theo mặc định notebook. Sáu mô hình vẫn được tính ở backend. Giao diện hiển thị AQI, chuỗi dự báo, thực đo và khí tượng bằng tiếng Việt.
 
 ## Chạy local
 
@@ -18,9 +18,9 @@ python -m streamlit run web/streamlit_app.py
 - Main file path: web/streamlit_app.py
 - Python: 3.11.
 - Secrets: OPENAQ_API_KEY nếu muốn lấy dữ liệu mới; không commit khóa.
-- Chưa có key thì dùng bản chụp dữ liệu đến 02/12/2026. Chỉ cập nhật trước dự báo khi được yêu cầu, chưa có lịch cập nhật nền mỗi giờ như notebook.
+- Chưa có key thì dùng bản chụp dữ liệu đến 02/12/2026. Khi có key, tự cập nhật trước dự báo với cache một giờ, chưa có lịch cập nhật nền mỗi giờ như notebook.
 
-Quyền phân phối dữ liệu cần xác minh trước khi công khai. Web Render cũ không bị thay đổi; link chính chỉ chuyển khi web mới đã chạy và được kiểm tra.
+Quyền phân phối dữ liệu cần xác minh trước khi công khai. Web chính: https://pm25-hcm.streamlit.app. Web Render cũ không bị thay đổi.
 
 ## Kiểm thử
 
