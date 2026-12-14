@@ -54,6 +54,8 @@ def prepare_data():
     features = [f'pm25_lag{k}' for k in (0,1,2,3,7,14)] + ['pm25_roll_mean_7','pm25_roll_mean_14','day_of_week','is_weekend','month','day_of_year','is_dry_season','is_tet','is_pre_tet','is_post_tet','fourier_sin1','fourier_cos1','fourier_sin2','fourier_cos2','temp_mean','rh_mean','precip_sum','pressure_mean','wind_speed_mean','wind_u_mean','wind_v_mean'] + [c for c in cols if c.startswith(('fire_','frp_','straw_','station_327'))]
     if len(features) != 37:
         raise ValueError(f'Expected 37 original features, got {len(features)}')
+    for table in (raw, weather):
+        table['datetime_utc'] = pd.to_datetime(table['datetime_utc'], utc=True, format='mixed')
     return raw, weather, fire, stations, features
 
 
@@ -66,6 +68,19 @@ def namespace(data, work):
           'feat_cols': features, 'DRY_SEASON_MONTHS': (12,1,2,3,4)}
     for code in definitions():
         exec(code, ns)
+    # Live API frames may contain Timestamp objects while CSV snapshots contain strings.
+    # Normalize both before concatenating; pandas 2.x otherwise infers one format.
+    def merge_hourly(old, new, keys):
+        frames = []
+        for table in (old, new):
+            if not table.empty:
+                table = table.copy()
+                table['datetime_utc'] = pd.to_datetime(table['datetime_utc'], utc=True, format='mixed')
+                frames.append(table)
+        if not frames:
+            return old.copy()
+        return pd.concat(frames, ignore_index=True).drop_duplicates(keys, keep='last').sort_values('datetime_utc').reset_index(drop=True)
+    ns['up_merge'] = merge_hourly
     return ns
 
 
@@ -117,6 +132,6 @@ def refresh_data(data, api_key):
         # Only return status fields needed for display; never expose request details.
         status = {'results': [
             {'kind': x.get('kind'), 'records': x.get('records', 0),
-             'error': bool(x.get('error')), 'incomplete': bool(x.get('provenance', {}).get('incomplete_chunks') or x.get('provenance', {}).get('failed_chunks'))}
+             'error': bool(x.get('error')), 'incomplete': bool((x.get('provenance') or {}).get('incomplete_chunks') or (x.get('provenance') or {}).get('failed_chunks'))}
             for x in status.get('results', [])]}
         return (ns['up_raw'], ns['up_weather'], *data[2:]), status
