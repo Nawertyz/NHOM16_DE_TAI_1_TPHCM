@@ -135,7 +135,13 @@ if target is None:
     st.info('Chọn một ngày để xem dự báo chất lượng không khí.')
 else:
     # Date input is the target day; the notebook expects t = target minus one day.
-    if st.session_state.get('attempted_target') != target:
+    # A rerun can interrupt the spinner before a result or error is saved.
+    # Only skip work when this date already has something to render.
+    previous = st.session_state.get('prediction')
+    has_result = previous is not None and previous[3] == target
+    has_error = (st.session_state.get('attempted_target') == target
+                 and bool(st.session_state.get('forecast_error')))
+    if not has_result and not has_error:
         st.session_state.pop('prediction', None)
         st.session_state.pop('forecast_error', None)
         st.session_state.pop('source_summary', None)
