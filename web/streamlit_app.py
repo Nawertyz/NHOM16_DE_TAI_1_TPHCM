@@ -25,7 +25,7 @@ st.set_page_config(page_title='Dự báo PM2.5 | TP. Hồ Chí Minh', page_icon=
 st.markdown("""
 <style>
 .stApp {background:#f1f5f7;color:#18333e}
-[data-testid="stMainBlockContainer"] {max-width:860px;padding:2.2rem 1.1rem 3rem}
+[data-testid="stMainBlockContainer"] {max-width:860px;padding:4.5rem 1.1rem 3rem}
 [data-testid="stVerticalBlockBorderWrapper"] {background:white;border-radius:20px;border-color:#dce5e8;box-shadow:0 4px 18px #18333e08}
 [data-testid="stHeader"] {background:#f1f5f7e8}
 [data-testid="stDateInput"] input {font-size:17px;font-weight:600}
@@ -54,7 +54,7 @@ h1,h2,h3 {color:#18333e!important;letter-spacing:-.025em}
 .pm-path small {display:block;color:#526872}
 .pm-risk {border-left:6px solid var(--aq);border-radius:12px;background:#f1f5f7;color:#18333e;padding:14px;line-height:1.6}
 @media(max-width:480px) {
-[data-testid="stMainBlockContainer"] {padding:1.25rem .8rem 2.5rem}
+[data-testid="stMainBlockContainer"] {padding:4.25rem .8rem 2.5rem}
 .pm-head {padding:22px 18px}
 .pm-result {padding:19px}
 .pm-legend {grid-template-columns:repeat(2,minmax(0,1fr))}
@@ -131,16 +131,28 @@ with st.container(border=True):
 if target is None:
     st.session_state.pop('prediction', None)
     st.session_state.pop('attempted_target', None)
+    st.session_state.pop('source_summary', None)
     st.info('Chọn một ngày để xem dự báo chất lượng không khí.')
 else:
     # Date input is the target day; the notebook expects t = target minus one day.
     if st.session_state.get('attempted_target') != target:
         st.session_state.pop('prediction', None)
         st.session_state.pop('forecast_error', None)
+        st.session_state.pop('source_summary', None)
         st.session_state.attempted_target = target
         with st.spinner('Đang cập nhật dữ liệu và tính toán dự báo…'):
             try:
-                data, status = updated_snapshot(key) if key else (snapshot(), None)
+                stage = 'refresh'
+                data, status = snapshot(), None
+                if key:
+                    try:
+                        data, status = updated_snapshot(key)
+                    except Exception as exc:
+                        logging.getLogger(__name__).warning('Live refresh failed: %s', type(exc).__name__)
+                        status = {'results': [{'kind':'PM2.5','error':True}]}
+                live_latest = pd.to_datetime(data[0].datetime_utc, utc=True).max().tz_convert('Asia/Ho_Chi_Minh')
+                st.session_state.source_summary = (live_latest, status)
+                stage = 'forecast'
                 result, weather, _ = forecast(pd.Timestamp(target) - pd.Timedelta(days=1),
                                                THRESHOLD, GAP, data=data)
                 path = result[result.model.eq(DISPLAY_MODEL)].sort_values('step')
@@ -150,14 +162,23 @@ else:
                 st.session_state.prediction = (path, weather, status, target, actual_latest)
             except Exception as exc:
                 # Do not expose request errors or credentials to visitors.
-                logging.getLogger(__name__).warning('Forecast failed: %s', type(exc).__name__)
+                logging.getLogger(__name__).warning('Forecast failed at %s: %s', stage, type(exc).__name__)
                 message = str(exc)
                 if message.startswith(('Thiếu ', 'Không có dữ liệu thực đo', 'Không có ngày hợp lệ')):
-                    st.session_state.forecast_error = 'Dữ liệu thực đo chưa đủ cho ngày đã chọn. Hãy chọn ngày khác hoặc thử lại sau.'
+                    st.session_state.forecast_error = 'Dữ liệu thực đo chưa đủ cho ngày đã chọn theo điều kiện của notebook. Hãy chọn ngày gần bản ghi mới nhất hoặc thử lại sau.'
                 else:
-                    st.session_state.forecast_error = 'Không thể hoàn tất dự báo cho ngày này. Vui lòng thử lại sau.'
+                    st.session_state.forecast_error = f'Không thể hoàn tất dự báo cho ngày này (mã: {stage}-{type(exc).__name__}). Vui lòng thử lại sau.'
     if st.session_state.get('forecast_error'):
         st.warning(st.session_state.forecast_error)
+        if 'source_summary' in st.session_state:
+            last, details = st.session_state.source_summary
+            st.caption(f'Bản ghi PM2.5 mới nhất đang có: {last:%d/%m/%Y %H:%M} (giờ Việt Nam).')
+            for item in (details or {}).get('results', []):
+                name = 'OpenAQ' if item.get('kind') == 'PM2.5' else 'Khí tượng'
+                if item.get('error') or item.get('incomplete'):
+                    st.caption(f'{name}: cập nhật chưa thành công hoặc chưa đầy đủ.')
+                else:
+                    st.caption(f"{name}: nhận {item.get('records',0)} bản ghi.")
         if st.button('Thử lại', type='primary'):
             st.session_state.pop('attempted_target', None)
             st.rerun()
