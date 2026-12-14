@@ -4,7 +4,8 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 sys.path.insert(0,str(Path(__file__).resolve().parents[1]))
-from forecast_engine import ROOT, MODELS, forecast, prepare_data
+from forecast_engine import ROOT, MODELS, forecast, prepare_data, namespace
+from tempfile import TemporaryDirectory
 
 class ForecastTests(unittest.TestCase):
     @classmethod
@@ -22,6 +23,20 @@ class ForecastTests(unittest.TestCase):
     def test_bad_gap(self):
         with self.assertRaises(ValueError):
             forecast('2026-11-22',gap=8,data=self.data)
+
+    def test_merge_api_and_csv_timestamps(self):
+        old = pd.DataFrame({'station_id':[3276359,3276359], 'sensor_id':[1,1],
+                            'datetime_utc':['2026-12-02 00:00:00+00:00','2026-12-02T01:00:00Z'],
+                            'value':[10.,11.]})
+        new = pd.DataFrame({'station_id':[3276359,3276359], 'sensor_id':[1,1],
+                            'datetime_utc':[pd.Timestamp('2026-12-02T01:00:00Z'),pd.Timestamp('2026-12-11T00:00:00Z')],
+                            'value':[12.,13.]})
+        with TemporaryDirectory() as work:
+            merge = namespace(self.data, work)['up_merge']
+            result = merge(old, new, ['station_id','sensor_id','datetime_utc'])
+        self.assertEqual(len(result), 3)
+        self.assertEqual(result.value.tolist(), [10.,12.,13.])
+        self.assertEqual(result.datetime_utc.max(), pd.Timestamp('2026-12-11T00:00:00Z'))
 
     def test_reference(self):
         files=list((ROOT/'results/part_D/D4/D4_08_DU_BAO').glob('forecast_*.csv'))
