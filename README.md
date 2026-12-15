@@ -6,7 +6,6 @@ Bài tập lớn Học máy cơ bản · Đề tài 1 · Nhóm 16 · Trường �
 
 [ Notebook Phần D ](notebooks/Phan_D.ipynb) · [ Datasheet ](docs/DATASHEET_TPHCM.md) · [ Model Card ](docs/MODEL_CARD_PM25.md) · [ Tái lập ](docs/HUONG_DAN_TAI_LAP.md)
 
-
 ## Web dự báo PM2.5
 
 **[Truy cập website dự báo PM2.5 tại TP. Hồ Chí Minh](https://pm25-hcm.streamlit.app)**
@@ -25,12 +24,27 @@ Website chính được triển khai trên Streamlit Community Cloud, sử dụn
 
 Web nhận ngày đích `t+1`, tự xác định ngày đầu vào `t`, sử dụng 37 đặc trưng và các hàm dự báo gốc D4.8. Cấu hình mặc định: Lasso, ngưỡng 12 giờ thực đo hợp lệ/ngày, tối đa 4 ngày thiếu; sáu mô hình vẫn được tính ở phía máy chủ. Nếu nguồn dữ liệu chưa đủ hoặc API lỗi, hệ thống thông báo thay vì tạo dữ liệu giả. Dữ liệu quan trắc có thể được công bố trễ; kết quả cho ngày quá khứ là dự báo hồi cứu. AQI chỉ đại diện thành phần PM2.5 tại trạm, không phải cảnh báo chính thức.
 
-### Mã nguồn và kiểm thử
+### Cách xem một dự báo
 
-- [Mã nguồn web và hướng dẫn triển khai](https://github.com/Nawertyz1405/NHOM16_DE_TAI_1_TPHCM/tree/streamlit-web/web)
-- [GitHub Actions – kiểm thử bản tối ưu](https://github.com/Nawertyz1405/NHOM16_DE_TAI_1_TPHCM/actions/runs/49208640503): 11/11 ca PASS trên Python 3.11 và 11/11 ca PASS trên Python 3.14. Kiểm thử tự động không thay thế xác minh API thật trên máy chủ.
+1. Mở website và chọn ngày muốn xem kết quả. Ví dụ, nếu muốn dự báo ngày 15/12, chọn **15/12** trên web. Hệ thống tự xác định ngày đầu vào là 14/12.
+2. Đọc nồng độ PM2.5 và VN_AQI, sau đó xem **Diễn biến dự báo**. Chỉ so sánh với thực đo khi đã có dữ liệu quan trắc cho ngày đó.
+3. Chọn **Tải kết quả CSV** để mở dữ liệu trong Excel hoặc lưu cho lần đối chiếu sau.
 
-[Website dự phòng Render](https://pm25-nhom16-hcm.onrender.com) sử dụng bản chụp dữ liệu nghiên cứu đã lưu, không có đầy đủ chức năng cập nhật trực tuyến như bản Streamlit. Notebook vẫn là nguồn nghiên cứu chính. Quyền phân phối một số nguồn dữ liệu còn cần xác minh.
+### Cài ứng dụng web trên máy cá nhân
+
+Mã web nằm trên nhánh [streamlit-web](https://github.com/Nawertyz/NHOM16_DE_TAI_1_TPHCM/tree/streamlit-web/web). Nhánh nghiên cứu chứa notebook và dữ liệu. Để chạy web trong một thư mục riêng, cài Git và Python 3.12 rồi mở PowerShell.
+
+```powershell
+git clone --branch streamlit-web --single-branch https://github.com/Nawertyz/NHOM16_DE_TAI_1_TPHCM.git pm25-web
+cd pm25-web
+python -m venv .venv
+.\.venv\Scripts\python.exe -m pip install -r web/requirements.txt
+.\.venv\Scripts\python.exe -m streamlit run web/streamlit_app.py
+```
+
+Mở địa chỉ Streamlit in ra, thường là [http://localhost:8501](http://localhost:8501). Muốn cập nhật OpenAQ, đặt biến môi trường `OPENAQ_API_KEY` trước khi khởi động hoặc dùng Streamlit Secrets. Không lưu khóa vào Git. Nếu thiếu số giờ quan trắc, hãy kiểm tra nguồn dữ liệu và thử ngày khác.
+
+**Khi chạy notebook D4.8**, nhập ngày đầu vào thay vì ngày đích. Với cùng ví dụ, nhập 14/12 để dự báo 15/12. Các bước tái lập nghiên cứu bên dưới áp dụng cho nhánh `main`.
 
 ## 1. Tổng quan
 
@@ -81,7 +95,9 @@ RMSE (µg/m³), trung bình ± độ lệch chuẩn trên 5 khối kiểm tra ng
 
 Nguồn: [D5_07 – Tổng hợp 5 khối](results/part_D/D5/D5_07_TONG_HOP_5_KHOI_MEAN_SD.csv). Ridge có RMSE trung bình thấp nhất tại 7440; Lasso thấp nhất tại CMT8, nhưng chênh lệch nhỏ không chứng minh ưu thế thống kê. Đây là kết quả dự báo một bước hồi cứu, không phải hiệu năng đã xác nhận của dự báo nhiều bước.
 
-## 4. Bắt đầu sử dụng
+## 4. Chạy các notebook nghiên cứu
+
+Để lấy đủ notebook và dữ liệu, chọn nhánh `main` trên GitHub, bấm **Code → Download ZIP** rồi giải nén. Mở thư mục chứa `notebooks` và `data`.
 
 ### Google Colab
 
