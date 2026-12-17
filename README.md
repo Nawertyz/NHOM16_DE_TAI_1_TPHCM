@@ -1,6 +1,14 @@
 # Hồi quy tuyến tính có chính quy hóa và phân tích độ chệch – phương sai
 
+[Hồ sơ kiểm thử và minh chứng](QA_PORTFOLIO.md) · [Ứng dụng Streamlit](web/README.md) — dùng môi trường Python riêng cho web.
+
 **Ứng dụng: Dự báo nồng độ PM2.5 trung bình ngày kế tiếp tại TP. Hồ Chí Minh**
+
+## Phạm vi kiểm thử ngày 17/12/2026
+
+13/13 kiểm thử web đạt. Trên cấu hình tham chiếu, 18 bảng khớp từng ô và 4 bảng khớp trong dung sai. Kiểm tra dự báo của sáu mô hình với kết quả đã lưu và kiểm tra bộ nhớ đệm khi dữ liệu thay đổi.
+
+**Giới hạn** — Nguồn OpenAQ trực tiếp chưa được xác minh. Đối chiếu kết quả cũ không đo độ chính xác dự báo.
 
 Bài tập lớn Học máy cơ bản · Đề tài 1 · Nhóm 16 · Trường Đại học Giao thông Vận tải · 2026
 
@@ -18,17 +26,29 @@ Website chính được triển khai trên Streamlit Community Cloud, sử dụn
 - Tự cập nhật dữ liệu PM2.5 từ OpenAQ và khí tượng từ Open-Meteo khi máy chủ có cấu hình API hợp lệ.
 - Tự tính toán dự báo, hiển thị nồng độ PM2.5, VN_AQI và màu cảnh báo theo sáu mức chất lượng không khí.
 - Hiển thị diễn biến dự báo, thông tin khí tượng, lời khuyên và đối chiếu với thực đo nếu có.
-- Tải kết quả CSV; giao diện tiếng Việt, hỗ trợ điện thoại và máy tính.
+- Tải kết quả CSV có cột Mô hình, giao diện tiếng Việt, hỗ trợ điện thoại và máy tính.
 - Tái sử dụng kết quả theo ngày và bộ dữ liệu được lưu tạm một giờ; chuẩn bị trước kết quả hôm nay và ngày mai khi có kết nối API.
 
 ### Nguyên lý và giới hạn
 
 Web nhận ngày đích `t+1`, tự xác định ngày đầu vào `t`, sử dụng 37 đặc trưng và các hàm dự báo gốc D4.8. Cấu hình mặc định: Lasso, ngưỡng 12 giờ thực đo hợp lệ/ngày, tối đa 4 ngày thiếu; sáu mô hình vẫn được tính ở phía máy chủ. Nếu nguồn dữ liệu chưa đủ hoặc API lỗi, hệ thống thông báo thay vì tạo dữ liệu giả. Dữ liệu quan trắc có thể được công bố trễ; kết quả cho ngày quá khứ là dự báo hồi cứu. AQI chỉ đại diện thành phần PM2.5 tại trạm, không phải cảnh báo chính thức.
 
+### Chạy web trên máy
+
+Trong môi trường Python riêng cho web, chạy từ thư mục gốc.
+
+```sh
+python -m pip install -r web/requirements.txt
+python -m unittest discover -s web/tests -v
+python -m streamlit run web/streamlit_app.py
+```
+
+Chọn ngày 23/11/2026 để thử với dữ liệu đã lưu.
+
 ### Mã nguồn và kiểm thử
 
-- [Mã nguồn web và hướng dẫn triển khai](https://github.com/Nawertyz1405/NHOM16_DE_TAI_1_TPHCM/tree/streamlit-web/web)
-- [GitHub Actions – kiểm thử bản tối ưu](https://github.com/Nawertyz1405/NHOM16_DE_TAI_1_TPHCM/actions/runs/49208640503): 11/11 ca PASS trên Python 3.11 và 11/11 ca PASS trên Python 3.14. Kiểm thử tự động không thay thế xác minh API thật trên máy chủ.
+- [Mã nguồn web và hướng dẫn triển khai](https://github.com/Nawertyz/NHOM16_DE_TAI_1_TPHCM/tree/streamlit-web/web)
+- [GitHub Actions – kiểm thử bản tối ưu](https://github.com/Nawertyz/NHOM16_DE_TAI_1_TPHCM/actions/runs/49208640503): 11/11 ca PASS trên Python 3.11 và 11/11 ca PASS trên Python 3.14. Kiểm thử tự động không thay thế xác minh API thật trên máy chủ.
 
 [Website dự phòng Render](https://pm25-nhom16-hcm.onrender.com) sử dụng bản chụp dữ liệu nghiên cứu đã lưu, không có đầy đủ chức năng cập nhật trực tuyến như bản Streamlit. Notebook vẫn là nguồn nghiên cứu chính. Quyền phân phối một số nguồn dữ liệu còn cần xác minh.
 
@@ -148,3 +168,21 @@ Xem [danh mục dữ liệu](data/README.md) và [ánh xạ nguồn](data/NGUON_
 ### Hồ sơ trạm quan trắc
 
 Xem [tổng quan 20 trạm](data/stations/TONG_QUAN_CAC_TRAM.md), danh sách chọn/loại và dữ liệu giờ/ngày tách theo từng trạm trong `data/stations/`.
+
+### Chạy trên máy giới hạn kết nối Jupyter
+
+Sau khi cài thư viện, chạy `python scripts/run_notebooks.py --part A --python-only` rồi thay A lần lượt bằng B và C. Mỗi phần chạy trong một tiến trình Python riêng và ghi kết quả vào `reproduction/runs`. Chế độ này không xuất notebook có hình đã render. Thời gian chờ áp dụng cho toàn bộ phần. Phần D vẫn dùng Jupyter và cần OPENAQ_API_KEY.
+
+### Kiểm tra khả năng tái lập A–C
+
+Kết quả phụ thuộc vào kiến trúc dùng để thực hiện các phép toán ma trận, đặc biệt trong thí nghiệm A1 với ma trận có số điều kiện rất lớn. Trên CPU hỗ trợ AVX2 và FMA với NumPy dùng OpenBLAS, cấu hình tham chiếu đã thử là
+
+```bash
+export OPENBLAS_CORETYPE=Haswell OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1
+for part in A B C; do
+  python scripts/run_notebooks.py --part "$part" --python-only || exit 1
+done
+python scripts/check_abc.py > comparison.csv
+```
+
+Công cụ đối chiếu lấy lần chạy mới nhất của từng phần. EXACT_CELLS nghĩa là mọi ô CSV giống nhau. CLOSE dùng sai số tương đối 1e-9 và tuyệt đối 1e-12. CHECK hoặc STRUCTURE cần xem lại. Lệnh trả mã lỗi khi bảng thiếu hoặc vượt ngưỡng. Không chỉnh số liệu đã công bố để khớp kết quả mới.

@@ -1,0 +1,23 @@
+part,file,status,old_rows,new_rows,changed_columns,changed_cells,run,out_of_tolerance,comparison
+A,A1/a1_condition_number_5_seeds.csv,DIFFERENT,25.0,25.0,kappa_X;kappa_XtX;err_QR;err_NormalEq,74.0,20261217_151619_10,31.0,CHECK
+A,A1/a1_condition_number_comparison.csv,DIFFERENT,5.0,5.0,kappa_X;kappa_X_sq;kappa_XtX;err_QR;err_NormalEq,19.0,20261217_151619_10,7.0,CHECK
+A,A1/a1_condition_number_mean_sd.csv,DIFFERENT,5.0,5.0,QR_mean;QR_sd;NE_mean;NE_sd,20.0,20261217_151619_10,13.0,CHECK
+A,A2/a2_ridge_path.csv,DIFFERENT,50.0,50.0,lambda;beta_1;beta_2;beta_3;beta_4;beta_5;beta_6;l2_norm,72.0,20261217_151619_10,0.0,CLOSE
+A,A4/a4_chi_tiet_sgd_thuan_va_hieu_chinh.csv,DIFFERENT,5.0,5.0,Sai lệch,5.0,20261217_151619_10,0.0,CLOSE
+A,A4/a4_cv_rolling_origin_theo_lambda.csv,DIFFERENT,25.0,25.0,mse_val,2.0,20261217_151619_10,0.0,CLOSE
+A,A4/a4_cv_rolling_origin_tom_tat.csv,DIFFERENT,5.0,5.0,mse_val_do_lech_chuan,2.0,20261217_151619_10,0.0,CLOSE
+A,A4/a4_doi_chieu_ridge_sklearn.csv,DIFFERENT,4.0,4.0,sai lệch so với sklearn Ridge,2.0,20261217_151619_10,0.0,CLOSE
+A,A4/a4_rolling_origin_folds.csv,EXACT,6.0,6.0,,,20261217_151619_10,0.0,EXACT_CELLS
+B,B/B1_KIEM_CHUNG.csv,DIFFERENT,16.0,16.0,Giá trị,11.0,20261217_152154_30,0.0,CLOSE
+B,B/B2_KIEM_CHUNG.csv,DIFFERENT,17.0,17.0,Giá trị,10.0,20261217_152154_30,1.0,CHECK
+B,B/B3a_KIEM_CHUNG.csv,DIFFERENT,7.0,7.0,Giá trị,2.0,20261217_152154_30,1.0,CHECK
+B,B/B3b_KIEM_CHUNG.csv,EXACT,10.0,10.0,,,20261217_152154_30,0.0,EXACT_CELLS
+B,B/B4a_KIEM_CHUNG.csv,DIFFERENT,7.0,7.0,Giá trị,4.0,20261217_152154_30,0.0,CLOSE
+B,B/B4b_KIEM_CHUNG.csv,DIFFERENT,7.0,7.0,Giá trị,3.0,20261217_152154_30,0.0,CLOSE
+B,B/B5a_KIEM_CHUNG.csv,DIFFERENT,16.0,16.0,Giá trị,12.0,20261217_152154_30,0.0,CLOSE
+B,B/B5b_KIEM_CHUNG.csv,DIFFERENT,9.0,9.0,Giá trị,5.0,20261217_152154_30,0.0,CLOSE
+B,B/B6_KIEM_CHUNG.csv,DIFFERENT,27.0,27.0,Giá trị,9.0,20261217_152154_30,0.0,CLOSE
+C,C1/c1_results.csv,EXACT,3.0,3.0,,,20261217_152205_33,0.0,EXACT_CELLS
+C,C2/c2_bias_variance.csv,DIFFERENT,15.0,15.0,bias2_mean;bias2_std;variance_mean;variance_std;theo_mse_mean;indep_mse_mean;indep_mse_std;indep_mse_median;bias2_raw_mean;variance_fixed_design_theory,121.0,20261217_152205_33,56.0,CHECK
+C,C3/c3_multicollinearity.csv,DIFFERENT,3.0,3.0,emp_var_OLS_mean;emp_var_OLS_std,2.0,20261217_152205_33,0.0,CLOSE
+C,C5/c5_convergence_kappa.csv,DIFFERENT,4.0,4.0,err_final,4.0,20261217_152205_33,0.0,CLOSE

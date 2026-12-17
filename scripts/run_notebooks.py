@@ -28,7 +28,10 @@ def main() -> int:
                         help="Thời gian tối đa cho mỗi cell (giây), mặc định 7200.")
     parser.add_argument("--check-only", action="store_true",
                         help="Chỉ kiểm tra điều kiện chạy, không thực thi notebook.")
+    parser.add_argument("--python-only", action="store_true", help="Run a single A/B/C notebook as Python in a separate process without Jupyter sockets. No rendered notebook.")
     args = parser.parse_args()
+    if args.python_only and args.part not in ("A","B","C"):
+        parser.error("--python-only requires --part A, B or C")
 
     # Luôn kiểm tra tính toàn vẹn cơ bản trước khi chạy.
     subprocess.run([sys.executable, str(ROOT / "scripts" / "verify_repository.py")],
@@ -56,7 +59,7 @@ def main() -> int:
         print("Không dán khóa vào notebook, README hoặc Git.")
         return 2
 
-    run_id = dt.datetime.now().strftime("%Y%m%d_%H%M%S")
+    run_id = dt.datetime.now().strftime("%Y%m%d_%H%M%S") + f"_{os.getpid()}"  # unique even when parts run in parallel
     run_dir = ROOT / "reproduction" / "runs" / run_id
     run_dir.mkdir(parents=True, exist_ok=False)
     print(f"\nThư mục lưu kết quả lượt chạy: {run_dir.relative_to(ROOT)}")
@@ -118,6 +121,21 @@ def main() -> int:
                         cell.source = cell.source.replace("Tu_dong_cap_nhat_moi_gio = True", "Tu_dong_cap_nhat_moi_gio = False")
                     if "files.download(_zip)" in cell.source:
                         cell.source = cell.source.replace("from google.colab import files; files.download(_zip)", "print('ZIP đã lưu:', _zip)")
+                if args.python_only:
+                    # Keep execution in a child so cwd, imports and notebook variables are isolated.
+                    script = work / "execute_cells.py"
+                    chunks = []
+                    for index, cell in enumerate(nb.cells, 1):
+                        if cell.cell_type == "code":
+                            compile(cell.source, f"cell-{index}", "exec")
+                            chunks.append(f"exec(compile({cell.source!r}, 'cell-{index}', 'exec'))")
+                    script.write_text("\n".join(chunks), encoding="utf-8")
+                    log.flush()
+                    subprocess.run([sys.executable, script.name], cwd=work, stdout=log,
+                                   stderr=subprocess.STDOUT, timeout=args.timeout,
+                                   env={**os.environ, "MPLBACKEND": "Agg"}, check=True)
+                    print(f"PHẦN {part}: PYTHON PASS ({len(chunks)} cells)")
+                    continue
                 kernel = nb.metadata.get("kernelspec", {}).get("name", "python3")
                 executor = ExecutePreprocessor(timeout=args.timeout, kernel_name=kernel)
                 executed_nb, _ = executor.preprocess(nb, {"metadata": {"path": str(work)}})
