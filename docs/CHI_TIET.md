@@ -1,75 +1,162 @@
-# Dự báo PM2.5 ngày kế tiếp tại TP.HCM – Website
+# Hồi quy tuyến tính có chính quy hóa và phân tích độ chệch – phương sai
 
-[![Test PM2.5 web](https://github.com/Nawertyz1405/du_bao_pm2.5_ngay_ke_tiep_tai_hcm/actions/workflows/web-tests.yml/badge.svg)](https://github.com/Nawertyz1405/du_bao_pm2.5_ngay_ke_tiep_tai_hcm/actions/workflows/web-tests.yml)
-[![Cloudflare site](https://github.com/Nawertyz1405/du_bao_pm2.5_ngay_ke_tiep_tai_hcm/actions/workflows/cloudflare.yml/badge.svg)](https://github.com/Nawertyz1405/du_bao_pm2.5_ngay_ke_tiep_tai_hcm/actions/workflows/cloudflare.yml)
-[![Production check](https://github.com/Nawertyz1405/du_bao_pm2.5_ngay_ke_tiep_tai_hcm/actions/workflows/prod-check.yml/badge.svg)](https://github.com/Nawertyz1405/du_bao_pm2.5_ngay_ke_tiep_tai_hcm/actions/workflows/prod-check.yml)
+**Ứng dụng: Dự báo nồng độ PM2.5 trung bình ngày kế tiếp tại TP. Hồ Chí Minh**
 
-Website của đề tài nghiên cứu NHOM16 (repo phân tích: [NHOM16_DE_TAI_1_TPHCM](https://github.com/Nawertyz1405/NHOM16_DE_TAI_1_TPHCM)): nhập ngày t, website trả dự báo PM2.5 trung bình ngày t+1, mức VN_AQI, lời khuyên theo mức, so sánh với số đo thực tế và biểu đồ 30 ngày.
+Bài tập lớn Học máy cơ bản · Đề tài 1 · Nhóm 16 · Trường Đại học Giao thông Vận tải · 2026
 
-## Demo trực tuyến
+[ Notebook Phần D ](../notebooks/Phan_D.ipynb) · [ Datasheet ](DATASHEET_TPHCM.md) · [ Model Card ](MODEL_CARD_PM25.md) · [ Tái lập ](HUONG_DAN_TAI_LAP.md)
 
-| Bản | Địa chỉ | Ghi chú |
+## Demo và kiểm chứng (17/12/2026)
+
+| Mục | Kết quả | Minh chứng |
 |---|---|---|
-| Cloudflare (mới) | **https://pm25-hcm.pages.dev** | Website tĩnh, không cần đăng nhập, gói Free |
-| Render (cũ, vẫn giữ) | https://pm25-nhom16-hcm.onrender.com | Flask; gói Free nên lần mở đầu chậm |
+| Website dự báo (bản ổn định, Cloudflare) | **https://pm25-hcm.pages.dev** — kết quả tính sẵn bằng mã web gốc, đối chiếu notebook D4 PASS | thư mục [web/](../web/) |
+| Chạy lại notebook Phần A, B, C từ đầu (môi trường sạch, phiên bản cố định) | 3/3 PASS | `reproduction/evidence/rerun_20261217/execution_summary.txt` |
+| Đối chiếu 20 tệp CSV kết quả A–C với bản đã nộp | 16 khớp tuyệt đối, 4 khớp trong sai số dấu phẩy động, 0 sai lệch thực chất | `reproduction/evidence/rerun_20261217/CSV_COMPARISON_ABC.csv` |
+| Toàn vẹn kho (SHA-256, 250 tệp) | PASS | `python scripts/verify_repository.py` |
+| Phần D (thu thập OpenAQ) | chưa chạy lại: cần `OPENAQ_API_KEY` của nhóm | [ACCEPTANCE_REPORT.md](../ACCEPTANCE_REPORT.md) |
 
-Bản Cloudflare chứa kết quả **tính sẵn bằng chính `app.py`/`core.py`** cho cả 2.859 ngày t hợp lệ (2016-11-10 → 2026-11-30), không viết lại thuật toán bằng ngôn ngữ khác.
-
-| Hạng mục kiểm chứng | Kết quả |
-|---|---|
-| Đối chiếu JSON với web Flask gốc (giá trị, AQI, mức) | 40/40 ngày mẫu PASS + 2026-11-22 |
-| Đối chiếu notebook D4 (trạm 7440, t = 2023-07-16, Elastic Net 14,82 µg/m³, 1.927 mẫu) | PASS |
-| Production, Chromium desktop + mobile, chọn ngày và xem dự báo | [docs/evidence/production/](evidence/production/) |
-
-Dữ liệu là bản chụp cố định (không cập nhật trực tuyến); không đại diện toàn TP.HCM, không phải cảnh báo chính thức; lời khuyên chỉ mang tính tham khảo.
-
-## Chạy cục bộ (bản Flask)
-
-Giữ nguyên notebook và Git gốc. Chạy `python -m pip install -r requirements.txt`, sau đó `python app.py`, mở http://127.0.0.1:8000. Python 3.10+.
-Giao diện chỉ nhập ngày t, tự chọn trạm theo số đo hợp lệ đúng ngày t; nếu trùng ưu tiên nhiều giờ đo hơn, sau đó mã trạm nhỏ hơn, không có bộ chọn trạm hay thông số mô hình. Giữ nguyên thuật toán chọn theo RMSE rolling-origin và dự báo của web V1. Ngày t phải có số đo hợp lệ. Dữ liệu thực đo ngày t+1 chỉ đọc sau dự báo để tính sai số tuyệt đối, tương đối, chênh AQI và mức; ngày thiếu giờ có ghi chú. Màu theo sáu mức VN_AQI, lời khuyên tham khảo. Không đại diện toàn TP.HCM, không phải cảnh báo chính thức. Snapshot D3 không cập nhật trực tuyến. Chưa xác minh quyền phân phối công khai. 
-
-V4: Mở rộng cảnh báo, định nghĩa nhóm nhạy cảm và lời khuyên theo sáu mức AQI. Không thay đổi thuật toán. Khuyến nghị tham khảo, không thay thế tư vấn y tế.
-
-V5: thêm weather_daily.csv tổng hợp từ D1_05_KHI_TUONG_THEO_GIO.csv trong Git V2 theo UTC+7, cùng trạm với dự báo. Gió km/h, hướng tổng hợp vector. Hiển thị t+1, t, t−7; không dùng khí tượng t+1 để huấn luyện/dự báo. Không cập nhật trực tuyến.
-
-## Bản Cloudflare (Workers Static Assets, gói Free)
-
-Thư mục `cloudflare/` chứa website tĩnh mới, không cần máy chủ Python:
-
-- `scripts/precompute.py` chạy **chính** `app.py`/`core.py` cho mọi ngày t có số đo hợp lệ (2016-11-10 → 2026-11-30) và lưu kết quả JSON. Vì dữ liệu là bản chụp cố định, kết quả mỗi ngày là xác định; site không cài lại thuật toán bằng ngôn ngữ khác.
-- `scripts/build_series.py` tạo chuỗi PM2.5 thực đo và dự báo cho biểu đồ.
-- `scripts/verify_parity.py` đối chiếu từng ngày mẫu giữa web Flask gốc và JSON (giá trị, AQI, mức), và đối chiếu với notebook D4 (trạm 7440, t = 2023-07-16: Elastic Net 14,82 µg/m³, 1 927 mẫu).
-- Workflow `.github/workflows/cloudflare.yml` tính 24 phần song song, đối chiếu, rồi deploy khi có secret `CLOUDFLARE_API_TOKEN`. Deploy lại một bản đã kiểm chứng mà không tính lại: chạy workflow với `from_run=<id lần chạy>`.
-- Địa chỉ công khai `https://pm25-hcm.pages.dev`: Pages chỉ chuyển tiếp tới Worker `pm25-hcm` (Static Assets); `workers.dev` tắt. `prod-check.yml` kiểm tra trang thật sau mỗi lần deploy.
-
-Chạy thử cục bộ: `python cloudflare/scripts/precompute.py --out cloudflare/public/data --days 2026-11-22`, `ALLOW_MISSING=1 python cloudflare/scripts/build_series.py --out cloudflare/public/data`, rồi `cd cloudflare && npx wrangler dev`.
-
-Website Render cũ vẫn giữ nguyên; chỉ gỡ khi chủ dự án đồng ý chuyển hẳn sang Cloudflare.
-
-## Triển khai Render
-Chỉ chia sẻ dữ liệu khi đã xác minh quyền phân phối. Tạo repository riêng tư, tải các file trong thư mục này lên thư mục gốc. Trong Render chọn New > Web Service, kết nối repository, chọn Python, Build Command `pip install -r requirements.txt`, Start Command `gunicorn --workers 1 --threads 2 --timeout 180 --bind 0.0.0.0:$PORT app:app`. Kiểm tra chi phí và quyền truy cập trước khi triển khai. Không cần sửa notebook gốc. Dữ liệu là bản chụp lưu sẵn, không cập nhật trực tuyến.
+Chi tiết lỗi phát hiện và xử lý: [ACCEPTANCE_REPORT.md](../ACCEPTANCE_REPORT.md) · [docs/QA_REPORT_2026-12-17.md](QA_REPORT_2026-12-17.md).
 
 
-## Nguồn và quyền sử dụng dữ liệu
+## Web dự báo PM2.5
 
-Ứng dụng đọc hai tệp `features.csv` và `weather_daily.csv` từ bản ZIP nghiên cứu.
-Bản web thử nghiệm trong repository Private lưu hai bản chụp CSV nguyên gốc dưới
-dạng gzip/base64. Khi chạy cục bộ, ứng dụng cũng chấp nhận CSV gốc cạnh `app.py`.
-Website mặc định không yêu cầu đăng nhập. Nếu cần giới hạn truy cập, đặt `PM25_REQUIRE_LOGIN=true` và `PM25_DEMO_PASSWORD` trên Render; tài khoản là `demo`.
-Repository web và tệp dữ liệu gốc vẫn được giữ riêng tư. Cần xác minh quyền sử dụng và phân phối dữ liệu.
+**[Truy cập website dự báo PM2.5 tại TP. Hồ Chí Minh](https://pm25-hcm.streamlit.app)**
 
-- CMT8 (3276359): Thomas Versteeg / AirGradient qua OpenAQ. Trang trạm ghi CC BY 4.0.
-  Dữ liệu gốc theo giờ đã được tổng hợp và xử lý cho nghiên cứu.
-  https://explore.openaq.org/locations/3276359
-- US Diplomatic Post: Ho Chi Minh City (7440): OpenAQ không liệt kê giấy phép
-  trên trang trạm. Cần đối chiếu quyền cho đúng nguồn và giai đoạn của số đo.
-  https://explore.openaq.org/locations/7440
-- Open-Meteo / Copernicus ERA5: CC BY 4.0. Nhóm tổng hợp theo ngày, giờ Việt Nam.
-  https://open-meteo.com/en/license
-- NASA FIRMS VIIRS: nhóm dùng điểm cháy để tạo đặc trưng. Báo cáo chưa xác minh
-  nguồn và quyền phân phối GeoTIFF dùng để tạo lưới đất lúa `rice_grid_HCM.npz`.
-  Các đặc trưng kết hợp với lưới này có trong `features.csv`.
+Website chính được triển khai trên Streamlit Community Cloud, sử dụng quy trình dự báo D4.8 của notebook Phần D. Người dùng chỉ cần chọn **ngày cần dự báo**; không cần nhập thông số mô hình hay API key.
 
-## Tác giả
+### Chức năng
 
-Nawertyz1405 (NHOM16) — dùng trong hồ sơ xin việc.
+- Tự cập nhật dữ liệu PM2.5 từ OpenAQ và khí tượng từ Open-Meteo khi máy chủ có cấu hình API hợp lệ.
+- Tự tính toán dự báo, hiển thị nồng độ PM2.5, VN_AQI và màu cảnh báo theo sáu mức chất lượng không khí.
+- Hiển thị diễn biến dự báo, thông tin khí tượng, lời khuyên và đối chiếu với thực đo nếu có.
+- Tải kết quả CSV; giao diện tiếng Việt, hỗ trợ điện thoại và máy tính.
+- Tái sử dụng kết quả theo ngày và bộ dữ liệu được lưu tạm một giờ; chuẩn bị trước kết quả hôm nay và ngày mai khi có kết nối API.
+
+### Nguyên lý và giới hạn
+
+Web nhận ngày đích `t+1`, tự xác định ngày đầu vào `t`, sử dụng 37 đặc trưng và các hàm dự báo gốc D4.8. Cấu hình mặc định: Lasso, ngưỡng 12 giờ thực đo hợp lệ/ngày, tối đa 4 ngày thiếu; sáu mô hình vẫn được tính ở phía máy chủ. Nếu nguồn dữ liệu chưa đủ hoặc API lỗi, hệ thống thông báo thay vì tạo dữ liệu giả. Dữ liệu quan trắc có thể được công bố trễ; kết quả cho ngày quá khứ là dự báo hồi cứu. AQI chỉ đại diện thành phần PM2.5 tại trạm, không phải cảnh báo chính thức.
+
+### Mã nguồn và kiểm thử
+
+- [Mã nguồn web và hướng dẫn triển khai](https://github.com/Nawertyz1405/NHOM16_DE_TAI_1_TPHCM/tree/streamlit-web/web)
+- [GitHub Actions – kiểm thử bản tối ưu](https://github.com/Nawertyz1405/NHOM16_DE_TAI_1_TPHCM/actions/runs/49208640503): 11/11 ca PASS trên Python 3.11 và 11/11 ca PASS trên Python 3.14. Kiểm thử tự động không thay thế xác minh API thật trên máy chủ.
+
+[Website Cloudflare](https://pm25-hcm.pages.dev) sử dụng bản chụp dữ liệu nghiên cứu đã lưu, không có đầy đủ chức năng cập nhật trực tuyến như bản Streamlit. Notebook vẫn là nguồn nghiên cứu chính. Quyền phân phối một số nguồn dữ liệu còn cần xác minh.
+
+## 1. Tổng quan
+
+Nghiên cứu kết nối lý thuyết hồi quy tuyến tính, chính quy hóa và độ chệch – phương sai với bài toán dự báo chuỗi thời gian. Mục tiêu chính là ước lượng PM2.5 trung bình ngày `t+1` từ thông tin quá khứ đến ngày `t`, kiểm soát rò rỉ dữ liệu tương lai và đánh giá ngoài mẫu theo thứ tự thời gian. Địa bàn TP.HCM thay cho Hà Nội theo phạm vi nhóm đã thống nhất với giảng viên.
+
+| Phần | Nội dung | Mã nguồn | Kết quả |
+| --- | --- | --- | --- |
+| A | OLS, Ridge, Lasso, Elastic Net, GD, SGD và rolling-origin | [Notebook A](../notebooks/Phan_A.ipynb) | [Thực nghiệm A](../results/part_A/) |
+| B | Sáu chứng minh lý thuyết và kiểm chứng số | [Notebook B](../notebooks/Phan_B.ipynb) | [Thực nghiệm B](../results/part_B/) |
+| C | Năm bài tập tính tay và mô phỏng | [Notebook C](../notebooks/Phan_C.ipynb) | [Thực nghiệm C](../results/part_C/) |
+| D | Thu thập, tiền xử lý, 37 đặc trưng, mô hình và đánh giá | [Notebook D](../notebooks/Phan_D.ipynb) | [Thực nghiệm D](../results/part_D/) |
+
+## 2. Quy trình nghiên cứu
+
+```mermaid
+flowchart LR
+    A[OpenAQ / Open-Meteo / FIRMS] --> B[D1: Thu thập]
+    B --> C[D2: Tiền xử lý]
+    C --> D[D3: Đặc trưng]
+    D --> E[D4: Mô hình và dự báo]
+    E --> F[D5: Đánh giá]
+```
+
+Bốn mô hình hồi quy tự cài đặt từ Phần A được so sánh với hai mô hình cơ sở: dự báo bền vững (Persistence) và trung bình khí hậu (Climatology). Siêu tham số được chọn trên dữ liệu kiểm định theo gốc thời gian trượt. Dữ liệu hai trạm được xử lý riêng.
+
+| Nguồn | Vai trò |
+| --- | --- |
+| OpenAQ v3 | PM2.5 theo giờ, trạm 7440 và 3276359 |
+| Open-Meteo / ERA5 | Khí tượng lịch sử, đặc trưng trễ 7 ngày |
+| NASA FIRMS và lưới đất lúa | Chỉ báo điểm cháy và giai đoạn nghi đốt rơm rạ |
+
+Trạm 7440 có cửa sổ 36 tháng từ 07/2019 đến 06/2022, độ phủ giờ 90,15%; CMT8 là trạm bổ sung có lịch sử ngắn hơn ba năm. Xem [hồ sơ dữ liệu](DATASHEET_TPHCM.md) để biết cách tính nhãn, phạm vi và giới hạn.
+
+## 3. Kết quả đánh giá chính
+
+**A1 — Thực nghiệm lặp:** 5 seed (42–46) × 5 mức số điều kiện, 25 bộ dữ liệu, mỗi bộ dùng cả QR và phương trình chuẩn. Tại κ = 10⁸, sai số hệ số trung bình ± SD mẫu lần lượt là 0,014337 ± 0,012015 và 1,181344 ± 0,748553. Xem [bảng thống kê A1](../results/part_A/A1/a1_condition_number_mean_sd.csv) và [báo cáo bổ sung](../results/part_A/A1/bao_cao_A1_5_lan.md).
+
+RMSE (µg/m³), trung bình ± độ lệch chuẩn trên 5 khối kiểm tra ngoài:
+
+| Mô hình | Trạm 7440 | CMT8 |
+| --- | ---: | ---: |
+| OLS | 7,077 ± 1,337 | 7,876 ± 1,994 |
+| Ridge | 7,062 ± 1,347 | 7,501 ± 1,969 |
+| Lasso | 7,083 ± 1,232 | 7,352 ± 1,808 |
+| Elastic Net | 7,068 ± 1,359 | 7,377 ± 1,804 |
+| Persistence | 7,864 ± 1,432 | 7,507 ± 2,146 |
+| Climatology | 9,866 ± 1,674 | 10,253 ± 2,671 |
+
+Nguồn: [D5_07 – Tổng hợp 5 khối](../results/part_D/D5/D5_07_TONG_HOP_5_KHOI_MEAN_SD.csv). Ridge có RMSE trung bình thấp nhất tại 7440; Lasso thấp nhất tại CMT8, nhưng chênh lệch nhỏ không chứng minh ưu thế thống kê. Đây là kết quả dự báo một bước hồi cứu, không phải hiệu năng đã xác nhận của dự báo nhiều bước.
+
+## 4. Bắt đầu sử dụng
+
+### Google Colab
+
+1. Mở notebook cần chạy trong `notebooks/`.
+2. Với Phần D, chuẩn bị dữ liệu FIRMS và lưới lúa từ `data/raw/` theo hướng dẫn notebook; cấp `OPENAQ_API_KEY` qua Colab Secrets hoặc biến môi trường.
+3. Chạy D1–D5 theo thứ tự lần đầu. Để đổi ngày dự báo trong cùng phiên, chỉ chạy lại D4.8.
+4. Nhập ngày `t` và giới hạn thiếu dữ liệu 1–7 ngày; chương trình dự báo ngày `t+1` và tự chọn nguồn đủ điều kiện. Chạy ô xuất ZIP cuối notebook để lưu kết quả.
+
+D4.8 hỗ trợ cập nhật dữ liệu, dự báo đệ quy tối đa 8 bước, hiển thị AQI thành phần PM2.5, khí tượng tham khảo và đối chiếu thực đo. Ngưỡng vận hành mặc định 12/24 giờ chưa được chứng minh tối ưu. Cập nhật mỗi giờ chỉ hoạt động khi phiên Colab còn chạy. Xem [hướng dẫn chi tiết](HUONG_DAN_TAI_LAP.md).
+
+### Môi trường cục bộ
+
+```bash
+python -m venv .venv
+# Kích hoạt môi trường: source .venv/bin/activate (Linux/macOS)
+# Windows PowerShell: .venv\Scripts\Activate.ps1
+python -m pip install -r docs/requirements.txt
+python scripts/verify_repository.py
+python scripts/test_openaq_limits.py
+bash scripts/reproduce.sh --check-only
+```
+
+Chạy thực nghiệm bằng `bash scripts/reproduce.sh --part A` (thay A bằng B, C hoặc D). Phần D cần khóa API và dữ liệu đầu vào; xem [môi trường tham chiếu](../environment/README.md). Không lưu khóa thật vào Git.
+
+## 5. Cấu trúc kho mã
+
+```text
+.
+├── notebooks/       # Mã nguồn A–D
+├── data/raw/        # Dữ liệu bổ sung, cache và nhật ký
+├── results/         # Kết quả thực nghiệm đã lưu
+├── docs/            # Đề bài, datasheet, model card và hồ sơ kiểm tra
+├── environment/     # Hướng dẫn môi trường
+├── scripts/         # Kiểm tra và tái lập
+├── reproduction/    # Minh chứng kiểm thử
+└── README.md
+```
+
+## 6. Tính tái lập và giới hạn
+
+- Kết quả tái lập A–D của phiên bản trước được lưu tại [hồ sơ kiểm thử](TRANG_THAI_KIEM_THU.md). Bản tích hợp D hiện tại chưa được chạy lại toàn bộ sau khi hợp nhất client API.
+- D5.9 đã có mã kiểm thử ngưỡng và số bước nhưng chưa có kết quả đầy đủ. Báo cáo 40 trang phản ánh nghiên cứu gốc, chưa biên tập phần mở rộng.
+- Chưa xác minh độc lập thời điểm công bố từng bản ghi lịch sử. AQI chỉ là thành phần PM2.5, không đại diện toàn bộ TP.HCM hoặc cảnh báo sức khỏe chính thức.
+- Quyền chia sẻ dữ liệu từng trạm và nguồn lưới lúa còn cần xác minh. Kho này phục vụ kiểm tra nội bộ; xem [đạo đức và pháp lý](DAO_DUC_PHAP_LY_DU_LIEU.md) và [kiểm tra trước công bố](KIEM_TRA_TRUOC_CONG_BO.md).
+
+## 7. Nhóm thực hiện
+
+| Thành viên | Mã sinh viên |
+| --- | --- |
+| Nguyễn Hải Yến | 232601068 |
+| Nguyễn Yến Ngân | 232601036 |
+| Nguyễn Thị Khánh Linh | 232631024 |
+
+**Giảng viên hướng dẫn:** TS. Phạm Văn Khánh. Phân công, tài liệu tham khảo và phạm vi sử dụng AI được trình bày trong báo cáo nộp riêng. Website demo được quản lý riêng.
+
+## Phiên bản dữ liệu hiện hành
+
+V6 đồng bộ bản nhóm cung cấp `20261202T112244Z-1-001.zip` (19 tệp kết quả A, 104 tệp kết quả D). Xem [nguồn cập nhật V6](NGUON_CAP_NHAT_V6.md). Kết quả lưu là bản xuất của nhóm, không phải kết quả chạy lại client đã hợp nhất.
+
+## Dữ liệu tập trung
+
+Xem [danh mục dữ liệu](../data/README.md) và [ánh xạ nguồn](../data/NGUON_FILE.csv). Các bản sao D1–D3 và cache vận hành được bổ sung vào `data/`, giữ nguyên đường dẫn `results/` và notebook.
+
+### Hồ sơ trạm quan trắc
+
+Xem [tổng quan 20 trạm](../data/stations/TONG_QUAN_CAC_TRAM.md), danh sách chọn/loại và dữ liệu giờ/ngày tách theo từng trạm trong `data/stations/`.

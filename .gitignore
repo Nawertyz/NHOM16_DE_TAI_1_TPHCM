@@ -1,11 +1,27 @@
+# Python
 __pycache__/
+*.py[cod]
+*.pyo
 .venv/
+venv/
+.ipynb_checkpoints/
+
+# Secrets and local environment
 .env
-*.pyc
+.env.*
+!.env.example
+*api_key*
+*token*
 
-# Dữ liệu nghiên cứu chỉ dùng nội bộ khi chưa xác minh quyền phân phối.
-/features.csv
-/weather_daily.csv
+# OS / editor
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
 
-# Dữ liệu sinh ra khi build bản Cloudflare (tạo lại bằng cloudflare/scripts/precompute.py)
-/cloudflare/public/data/
+# Temporary outputs
+*.log
+*.tmp
+# Kết quả tái lập cục bộ (không ghi đè kết quả nghiệm thu)
+reproduction/runs/
+.env

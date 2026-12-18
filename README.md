@@ -1,38 +1,40 @@
-# Dự báo PM2.5 ngày kế tiếp tại TP.HCM
+# Hồi quy tuyến tính có chính quy hóa và phân tích độ chệch – phương sai
 
-Nhập ngày t, website dự báo nồng độ PM2.5 trung bình ngày t+1, mức VN_AQI và lời khuyên, kèm so sánh với số đo thực tế.
+**Ứng dụng: Dự báo nồng độ PM2.5 trung bình ngày kế tiếp tại TP. Hồ Chí Minh**
 
-**Demo:** https://pm25-hcm.pages.dev (không cần đăng nhập)
+Bài tập lớn Học máy cơ bản · Đề tài 1 · Nhóm 16 · Trường Đại học Giao thông Vận tải · 2026
+
+[ Notebook Phần D ](notebooks/Phan_D.ipynb) · [ Datasheet ](docs/DATASHEET_TPHCM.md) · [ Model Card ](docs/MODEL_CARD_PM25.md) · [ Tái lập ](docs/HUONG_DAN_TAI_LAP.md)
+
+**Website dự báo:** https://pm25-hcm.pages.dev — mã nguồn trong thư mục [`web/`](web/) (chạy: `cd web && pip install -r requirements.txt && python app.py`).
 
 ## Dự án dùng để làm gì
 
-Người dân TP.HCM muốn biết ngày mai không khí có ô nhiễm không để chủ động đeo khẩu trang, hạn chế ra ngoài. Website này:
+Đề tài nghiên cứu cách dùng hồi quy tuyến tính có chính quy hóa (Ridge, Lasso, Elastic Net) để dự báo bụi mịn PM2.5 ngày kế tiếp tại TP.HCM, và giải thích vì sao chính quy hóa giúp mô hình bớt quá khớp (đánh đổi độ chệch – phương sai).
 
-- Dự báo nồng độ bụi mịn PM2.5 ngày kế tiếp từ dữ liệu trạm quan trắc và thời tiết, bằng mô hình học máy của đề tài NHOM16.
-- Quy đổi sang mức VN_AQI có màu và lời khuyên cho từng nhóm người.
-- So sánh dự báo với số đo thực tế để thấy độ chính xác của mô hình.
+- Phần A–C: lý thuyết và thực nghiệm có thể chạy lại, kiểm chứng kết quả.
+- Phần D: ứng dụng thực tế — thu thập dữ liệu trạm đo và thời tiết, chọn mô hình, dự báo ngày t+1.
+- `web/`: website cho người dùng chọn ngày và xem dự báo, dùng đúng mô hình của Phần D.
 
 ## Cài và chạy
 
-Cần Python 3.10 trở lên.
+**Google Colab:** mở notebook trong `notebooks/` và chạy lần lượt từ trên xuống. Phần D cần `OPENAQ_API_KEY`, đặt trong Colab Secrets.
+
+**Trên máy (Python 3.11):**
 
 ```bash
-python -m pip install -r requirements.txt
-python app.py
+python -m venv .venv
+source .venv/bin/activate            # Windows: .venv\Scripts\Activate.ps1
+python -m pip install -r docs/requirements.txt
+bash scripts/reproduce.sh --part A   # thay A bằng B, C hoặc D
 ```
 
-Mở http://127.0.0.1:8000.
+Kiểm tra kho trước khi chạy: `python scripts/verify_repository.py`.
 
 ## Cách dùng
 
-1. Chọn **Ngày dữ liệu đầu vào (t)** (có dữ liệu từ 10/11/2016 đến 30/11/2026).
-2. Bấm **Xem dự báo**.
-3. Xem giá trị dự báo, mức AQI, sai số so với thực đo và biểu đồ 30 ngày.
+- `notebooks/`: Phần A, B, C (lý thuyết và thực nghiệm hồi quy có chính quy hóa), Phần D (ứng dụng dự báo PM2.5).
+- Ở Phần D, chạy D1–D5 lần đầu; muốn đổi ngày dự báo thì chỉ chạy lại D4.8 và nhập ngày `t`.
+- Kết quả nằm trong `results/`; hướng dẫn tái lập đầy đủ ở [docs/HUONG_DAN_TAI_LAP.md](docs/HUONG_DAN_TAI_LAP.md).
 
-Dữ liệu là bản chụp cố định, không cập nhật trực tuyến; không phải cảnh báo chính thức.
-
-Tài liệu chi tiết (bản Cloudflare, đối chiếu kết quả, nguồn dữ liệu): [docs/CHI_TIET.md](docs/CHI_TIET.md)
-
-## Kiến trúc và triển khai
-
-`app.py` phục vụ giao diện Flask và gọi `core.py` để tính dự báo. Dữ liệu nằm trong các tệp `.csv.gz.b64`, không cần máy chủ cơ sở dữ liệu. Chạy `python -m unittest discover -s tests -v` để kiểm thử. Quy trình `.github/workflows/cloudflare.yml` tính trước dự báo, đối chiếu kết quả và triển khai tài nguyên trong `cloudflare/` khi đã cấu hình quyền.
+Tài liệu chi tiết (quy trình nghiên cứu, kết quả, dữ liệu, nhóm thực hiện): [docs/CHI_TIET.md](docs/CHI_TIET.md) · [ACCEPTANCE_REPORT.md](ACCEPTANCE_REPORT.md)
